@@ -768,6 +768,8 @@
     <string name="grant_acl_permissions">Grant declared ACL permissions</string>
     <string name="grant_acl_permissions_note">Turn off to grant normal permissions only when Droidmony signs this package.</string>
     <string name="too_many_entries_in_app">Too many packages inside the .app archive</string>
+    <string name="skipped_modules_for_other_devices">Skipped modules for other devices: %1$s</string>
+    <string name="no_module_runs_on_this_device">None of the packages contains a module for this device (%1$s).</string>
     <string name="send_from_browser">Send from computer (LAN)</string>
     <string name="send_from_browser_note">Upload .hap, .hsp or .app files from a browser on the same Wi-Fi or hotspot</string>
     <string name="drop_hap_or_choose">Drop .hap / .hsp / .app files here, or tap to choose</string>

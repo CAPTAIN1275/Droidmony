@@ -253,7 +253,12 @@ object Installer {
                 if (src.name.endsWith(".app", true)) ZipInputStream(i.buffered()).use { z -> var entries = 0; while (true) { val e = z.nextEntry ?: break; if (++entries > MAX_APP_ENTRIES) throw IOException(say(R.string.too_many_entries_in_app)); if (!e.isDirectory && (e.name.endsWith(".hap", true) || e.name.endsWith(".hsp", true))) put(z, e.name) } } else put(i, src.name.let { if (it.endsWith(".hap", true) || it.endsWith(".hsp", true)) it else "$it.hap" }) } }
             if (n == 0) throw IOException(say(R.string.no_hap_inside))
             val path = "/data/local/tmp/${dir.name}"; val key = keys(c); val known = Signer.trusted(security(c, id), key)
-            val inspected = dir.listFiles()!!.sortedBy { it.name }.associateWith { Signer.inspect(it) }
+            val device = type(Device(id, Store.conf(c, id)))
+            val found = dir.listFiles()!!.sortedBy { it.name }.associateWith { Signer.inspect(it) }
+            val skipped = found.filterValues { !it.runsOn(device) }.keys.toList()
+            if (skipped.isNotEmpty()) { skipped.forEach { it.delete() }; main.post { log.add(say(R.string.skipped_modules_for_other_devices, skipped.joinToString(", ") { it.name })) } }
+            val inspected = found - skipped.toSet()
+            if (inspected.isEmpty()) throw IOException(say(R.string.no_module_runs_on_this_device, device))
             fun sign() { if (!known) throw IOException(say(R.string.packages_without_a_signature_need)); val all = inspected.keys.toList(); val may = all.groupBy({ inspected.getValue(it).bundle }, { inspected.getValue(it).permissions }).mapValues { it.value.flatten().distinct() }
                 all.forEachIndexed { k, f -> val t = File(dir, f.name + ".new"); val b = inspected.getValue(f).bundle; try { Signer.hap(f, t, key, may.getValue(b), acls = if (grantAcls) null else emptyList()) { on((k + it) / all.size, f.name) }; Os.chmod(t.path, 420); java.nio.file.Files.move(t.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) } finally { t.delete() } } }
             fun install(): String { at(2, "bm install"); val one = dir.listFiles()!!; val a = Store.shell(c, id, "bm install -r -p " + Store.quote(if (one.size == 1) "$path/${one[0].name}" else path), 300); main.post { log.addAll(a.text.lines()) }; return a.text.ifBlank { "bm: ${a.code}" } }
