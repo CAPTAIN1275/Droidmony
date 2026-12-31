@@ -87,5 +87,17 @@ class SignerTest {
             val mods = java.nio.channels.FileChannel.open(app.toPath()).use { Signer.inspectApp(it, File(d, "scratch")) }
             assertEquals(listOf("phone", "tablet"), mods.first { it.name == "phone.hap" }.deviceTypes)
             assertFalse(mods.first { it.name == "wear.hap" }.runsOn("phone"))
+            // Signer.select(): tablet falls back to phone modules when no tablet .hap is present, but prefers tablet .hap when available
+            val phoneOnly = Signer.inspect(hap("entry-phone.hap", """{"name":"entry","deviceTypes":["phone"]}"""))
+            val tabletOnly = Signer.inspect(hap("entry-tablet.hap", """{"name":"entry","deviceTypes":["tablet"]}"""))
+            val sharedHsp = Signer.inspect(hap("common.hsp", """{"name":"common","deviceTypes":["phone","tablet"]}"""))
+            val wearOnly = Signer.inspect(wear)
+            val pcOnly = Signer.inspect(pc)
+            assertEquals(setOf("p"), Signer.select("tablet", mapOf("p" to phoneOnly, "w" to wearOnly)).keys)
+            assertEquals(setOf("p", "h"), Signer.select("tablet", mapOf("p" to phoneOnly, "h" to sharedHsp, "w" to wearOnly)).keys)
+            assertEquals(setOf("t", "h"), Signer.select("tablet", mapOf("p" to phoneOnly, "t" to tabletOnly, "h" to sharedHsp, "w" to wearOnly)).keys)
+            assertTrue(Signer.select("tablet", mapOf("w" to wearOnly, "c" to pcOnly)).isEmpty())
+            assertEquals(setOf("p"), Signer.select("phone", mapOf("p" to phoneOnly, "t" to tabletOnly, "c" to pcOnly)).keys)
+            assertEquals(setOf("c"), Signer.select("2in1", mapOf("p" to phoneOnly, "t" to tabletOnly, "c" to pcOnly)).keys)
         } finally { d.deleteRecursively() } }
 }

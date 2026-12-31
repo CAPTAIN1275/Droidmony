@@ -104,6 +104,13 @@ object Signer {
         /** Whether this module is built for the given HarmonyOS device type, such as "phone", "tablet" or "2in1". Modules that do not name their types, or name "default", are kept. */
         fun runsOn(device: String): Boolean = deviceTypes.isEmpty() || "default" in deviceTypes || device in deviceTypes
     }
+    /** Keeps modules compatible with `device`. On tablets, falls back to phone modules when no tablet `.hap` is present so phone-only apps stay installable. */
+    fun <T> select(device: String, modules: Map<T, Inspection>): Map<T, Inspection> {
+        val direct = modules.filterValues { it.runsOn(device) }
+        val hasHap = modules.values.any { it.name.endsWith(".hap", true) }
+        if (device != "tablet" || (if (hasHap) direct.values.any { it.name.endsWith(".hap", true) } else direct.isNotEmpty())) return direct
+        return modules.filterValues { it.runsOn("tablet") || it.runsOn("phone") }
+    }
     private fun about(z: Zip): About { val t = z.text("module.json") ?: z.text("config.json") ?: throw IOException("not a HAP (no module.json)"); val m = try { Json.parse(t) as Map<*, *> } catch (e: RuntimeException) { throw IOException("module.json cannot be read") }; val name = (m["app"] as? Map<*, *>)?.get("bundleName") as? String ?: throw IOException("module.json has no bundle name"); if (!Regex("[A-Za-z][A-Za-z0-9_.]{0,127}").matches(name)) throw IOException("a bad bundle name")
         val b = m["module"] as? Map<*, *>; val d = b?.get("deviceTypes") ?: b?.get("deviceType"); val types = (if (d is List<*>) d.mapNotNull { it as? String } else if (d is String) listOf(d) else emptyList()).distinct()
         return About(name, ((b?.get("requestPermissions") ?: b?.get("reqPermissions")) as? List<*>)?.mapNotNull { (it as? Map<*, *>)?.get("name") as? String }?.distinct() ?: emptyList(), types) }

@@ -704,6 +704,8 @@
     <string name="grant_acl_permissions">授予套件宣告的 ACL 權限</string>
     <string name="grant_acl_permissions_note">關閉後，本機簽章時僅授予一般權限。</string>
     <string name="too_many_entries_in_app">.app 套件內模組過多</string>
+    <string name="skipped_modules_for_other_devices">已略過其他裝置的模組：%1$s</string>
+    <string name="no_module_runs_on_this_device">這些套件中沒有適用於此裝置（%1$s）的模組。</string>
     <string name="send_from_browser">從電腦傳送（區域網路）</string>
     <string name="send_from_browser_note">在同一 Wi-Fi 或熱點下透過瀏覽器上傳 .hap、.hsp 或 .app</string>
     <string name="drop_hap_or_choose">將 .hap / .hsp / .app 拖放到此處，或點擊選擇檔案</string>

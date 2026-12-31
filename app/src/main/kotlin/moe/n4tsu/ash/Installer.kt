@@ -255,9 +255,9 @@ object Installer {
             val path = "/data/local/tmp/${dir.name}"; val key = keys(c); val known = Signer.trusted(security(c, id), key)
             val device = type(Device(id, Store.conf(c, id)))
             val found = dir.listFiles()!!.sortedBy { it.name }.associateWith { Signer.inspect(it) }
-            val skipped = found.filterValues { !it.runsOn(device) }.keys.toList()
-            if (skipped.isNotEmpty()) { skipped.forEach { it.delete() }; main.post { log.add(say(R.string.skipped_modules_for_other_devices, skipped.joinToString(", ") { it.name })) } }
-            val inspected = found - skipped.toSet()
+            val inspected = Signer.select(device, found)
+            val skipped = (found.keys - inspected.keys).toList()
+            if (skipped.isNotEmpty()) { skipped.forEach { it.delete() }; main.post { log.add(say(R.string.skipped_modules_for_other_devices, skipped.joinToString(", ") { it.name.substringAfter('-') })) } }
             if (inspected.isEmpty()) throw IOException(say(R.string.no_module_runs_on_this_device, device))
             if (!ours) inspected.values.forEach { reserved(it.bundle, say) }
             fun sign() { if (!known) throw IOException(say(R.string.packages_without_a_signature_need)); val all = inspected.keys.toList(); val may = all.groupBy({ inspected.getValue(it).bundle }, { inspected.getValue(it).permissions }).mapValues { it.value.flatten().distinct() }
